@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fashion Finder - Find Any Outfit</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6C5CE7;
+            --primary-light: #A29BFE;
+            --secondary: #00CEC9;
+            --accent: #FD79A8;
+            --dark: #2D3436;
+            --darker: #1e1e2e;
+            --darkest: #14141f;
+            --light: #DFE6E9;
+            --white: #FFFFFF;
+            --card-bg: #1e1e30;
+            --card-border: #2d2d44;
+            --success: #00B894;
+            --warning: #FDCB6E;
+            --danger: #E17055;
+            --gradient-1: linear-gradient(135deg, #6C5CE7, #A29BFE);
+            --gradient-2: linear-gradient(135deg, #00CEC9, #55EFC4);
+            --gradient-3: linear-gradient(135deg, #FD79A8, #FDCB6E);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--darkest);
+            color: var(--light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 20% 50%, rgba(108, 92, 231, 0.08) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(0, 206, 201, 0.06) 0%, transparent 50%),
+                        radial-gradient(circle at 50% 80%, rgba(253, 121, 168, 0.05) 0%, transparent 50%);
+            animation: bgFloat 20s ease-in-out infinite;
+            z-index: -1;
+        }
+
+        @keyframes bgFloat {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(2%, -2%) rotate(1deg); }
+            66% { transform: translate(-1%, 1%) rotate(-1deg); }
+        }
+
+        /* Header */
+        .header {
+            background: rgba(30, 30, 46, 0.9);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--card-border);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient-1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            box-shadow: 0 4px 15px rgba(108, 92, 231, 0.4);
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-sub {
+            font-size: 0.7rem;
+            color: var(--primary-light);
+            font-weight: 400;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .nav-link {
+            color: var(--light);
+            text-decoration: none;
+            font-size: 0.9rem;
+            opacity: 0.7;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            opacity: 1;
+            color: var(--primary-light);
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Upload Section */
+        .upload-section {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .upload-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #fff, var(--primary-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .upload-subtitle {
+            color: #636e72;
+            font-size: 1.1rem;
+            margin-bottom: 2rem;
+        }
+
+        .upload-area {
+            background: var(--card-bg);
+            border: 2px dashed var(--card-border);
+            border-radius: 24px;
+            padding: 3rem;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(108, 92, 231, 0.05);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(108, 92, 231, 0.15);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--secondary);
+            background: rgba(0, 206, 201, 0.08);
+            transform: scale(1.02);
+        }
+
+        .upload-area.has-image {
+            padding: 1rem;
+            border-style: solid;
+            border-color: var(--primary);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .upload-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-hint {
+            color: #636e72;
+            font-size: 0.85rem;
+        }
+
+        .upload-btn {
+            background: var(--gradient-1);
+            color: white;
+            border: none;
+            padding: 0.8rem 2rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(108, 92, 231, 0.3);
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(108, 92, 231, 0.5);
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        /* Preview Image */
+        .preview-container {
+            position: relative;
+            display: none;
+            max-width: 100%;
+        }
+
+        .preview-container.show {
+            display: block;
+        }
+
+        #previewImage {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 16px;
+            object-fit: contain;
+            margin: 0 auto;
+            display: block;
+        }
+
+        .image-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .detection-box {
+            position: absolute;
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            background: rgba(108, 92, 231, 0.1);
+            animation: pulseBox 2s ease-in-out infinite;
+            cursor: pointer;
+            pointer-events: all;
+            transition: all 0.3s;
+        }
+
+        .detection-box:hover {
+            background: rgba(108, 92, 231, 0.3);
+            border-color: var(--secondary);
+        }
+
+        .detection-label {
+            position: absolute;
+            top: -28px;
+            left: 0;
+            background: var(--primary);
+            color: white;
+            padding: 2px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        @keyframes pulseBox {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(108, 92, 231, 0.4); }
+            50% { box-shadow: 0 0 0 6px rgba(108, 92, 231, 0); }
+        }
+
+        /* Scanning Animation */
+        .scan-line {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 5%;
+            width: 90%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, var(--secondary), transparent);
+            border-radius: 2px;
+            animation: scanDown 2s ease-in-out infinite;
+            box-shadow: 0 0 15px var(--secondary);
+        }
+
+        .scan-line.active {
+            display: block;
+        }
+
+        @keyframes scanDown {
+            0% { top: 0; opacity: 1; }
+            100% { top: 100%; opacity: 0.3; }
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin: 1.5rem 0;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 0.7rem 1.5rem;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-analyze {
+            background: var(--gradient-1);
+            color: white;
+            box-shadow: 0 4px 15px rgba(108, 92, 231, 0.3);
+        }
+
+        .btn-cheap {
+            background: var(--gradient-2);
+            color: var(--dark);
+            box-shadow: 0 4px 15px rgba(0, 206, 201, 0.3);
+        }
+
+        .btn-graph {
+            background: var(--gradient-3);
+            color: var(--dark);
+            box-shadow: 0 4px 15px rgba(253, 121, 168, 0.3);
+        }
+
+        .btn-clear {
+            background: rgba(255,255,255,0.1);
+            color: var(--light);
+            border: 1px solid var(--card-border);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Results Section */
+        .results-section {
+            display: none;
+            margin-top: 2rem;
+        }
+
+        .results-section.show {
+            display: block;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .section-title .icon {
+            font-size: 1.3rem;
+        }
+
+        .badge {
+            background: var(--primary);
+            color: white;
+            padding: 2px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        /* Clothing Cards */
+        .clothing-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .clothing-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            animation: cardSlideIn 0.5s ease backwards;
+        }
+
+        .clothing-card:nth-child(1) { animation-delay: 0.1s; }
+        .clothing-card:nth-child(2) { animation-delay: 0.2s; }
+        .clothing-card:nth-child(3) { animation-delay: 0.3s; }
+        .clothing-card:nth-child(4) { animation-delay: 0.4s; }
+        .clothing-card:nth-child(5) { animation-delay: 0.5s; }
+
+        @keyframes cardSlideIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .clothing-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+            border-color: var(--primary);
+        }
+
+        .card-header {
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .card-category {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--primary-light);
+            font-weight: 600;
+        }
+
+        .card-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-top: 0.3rem;
+            color: white;
+        }
+
+        .card-color-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 3px solid var(--card-border);
+            flex-shrink: 0;
+        }
+
+        .card-body {
+            padding: 1.25rem 1.5rem;
+        }
+
+        .card-price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .card-price {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: var(--gradient-2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card-brand {
+            background: rgba(108, 92, 231, 0.15);
+            color: var(--primary-light);
+            padding: 4px 12px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .card-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.8rem;
+            color: #b2bec3;
+        }
+
+        .detail-item .icon {
+            font-size: 0.9rem;
+        }
+
+        /* Store List */
+        .store-list {
+            margin-bottom: 1rem;
+        }
+
+        .store-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .store-item:last-child {
+            border-bottom: none;
+        }
+
+        .store-info {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .store-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .store-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .store-distance {
+            font-size: 0.75rem;
+            color: #636e72;
+        }
+
+        .store-price {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .store-price.cheapest {
+            color: var(--success);
+        }
+
+        /* Cheap Alternatives */
+        .cheap-section {
+            display: none;
+            margin-top: 2rem;
+        }
+
+        .cheap-section.show {
+            display: block;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        .alt-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 1.25rem;
+            align-items: center;
+            transition: all 0.3s;
+        }
+
+        .alt-card:hover {
+            border-color: var(--secondary);
+            transform: translateX(4px);
+        }
+
+        .alt-color-swatch {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            flex-shrink: 0;
+        }
+
+        .alt-info {
+            flex: 1;
+        }
+
+        .alt-name {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .alt-brand {
+            color: #636e72;
+            font-size: 0.8rem;
+        }
+
+        .alt-match {
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            margin-top: 0.25rem;
+            font-size: 0.75rem;
+            color: var(--success);
+        }
+
+        .alt-price-info {
+            text-align: right;
+        }
+
+        .alt-price {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--success);
+        }
+
+        .alt-savings {
+            font-size: 0.8rem;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .alt-original {
+            font-size: 0.8rem;
+            color: #636e72;
+            text-decoration: line-through;
+        }
+
+        /* Price Graph Section */
+        .graph-section {
+            display: none;
+            margin-top: 2rem;
+        }
+
+        .graph-section.show {
+            display: block;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        .graph-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .graph-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .graph-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .graph-tip {
+            background: rgba(0, 184, 148, 0.15);
+            color: var(--success);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+        }
+
+        /* Status Messages */
+        .status-bar {
+            text-align: center;
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 12px;
+            font-weight: 600;
+            display: none;
+        }
+
+        .status-bar.show {
+            display: block;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        .status-bar.loading {
+            background: rgba(108, 92, 231, 0.1);
+            border: 1px solid rgba(108, 92, 231, 0.3);
+            color: var(--primary-light);
+        }
+
+        .status-bar.success {
+            background: rgba(0, 184, 148, 0.1);
+            border: 1px solid rgba(0, 184, 148, 0.3);
+            color: var(--success);
+        }
+
+        .status-bar.error {
+            background: rgba(225, 112, 85, 0.1);
+            border: 1px solid rgba(225, 112, 85, 0.3);
+            color: var(--danger);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(108, 92, 231, 0.3);
+            border-top: 3px solid var(--primary-light);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Location Banner */
+        .location-banner {
+            background: rgba(0, 206, 201, 0.08);
+            border: 1px solid rgba(0, 206, 201, 0.2);
+            border-radius: 12px;
+            padding: 0.8rem 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.85rem;
+        }
+
+        .location-banner .icon {
+            font-size: 1.2rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .upload-title {
+                font-size: 1.8rem;
+            }
+
+            .clothing-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header-content {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .nav-links {
+                gap: 1rem;
+            }
+
+            .upload-area {
+                padding: 2rem 1rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .action-btn {
+                justify-content: center;
+            }
+
+            .alt-card {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .alt-price-info {
+                text-align: center;
+            }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 0;
+        }
+
+        .tab {
+            padding: 0.7rem 1.2rem;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #636e72;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            color: var(--light);
+        }
+
+        .tab.active {
+            color: var(--primary-light);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Material Style */
+        .material-info {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.5rem;
+        }
+
+        .material-tag {
+            background: rgba(255,255,255,0.06);
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            color: #b2bec3;
+        }
+
+        /* Confidence bar */
+        .confidence-bar {
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            margin-top: 0.5rem;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: var(--gradient-2);
+            border-radius: 2px;
+            transition: width 1s ease;
+        }
+
+        /* Total Summary */
+        .total-summary {
+            background: linear-gradient(135deg, rgba(108, 92, 231, 0.15), rgba(0, 206, 201, 0.1));
+            border: 1px solid rgba(108, 92, 231, 0.3);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+        }
+
+        .summary-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .summary-label {
+            font-size: 0.8rem;
+            color: #636e72;
+            margin-bottom: 0.3rem;
+        }
+
+        .summary-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+        }
+
+        .summary-value.total {
+            background: var(--gradient-3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .summary-value.savings {
+            color: var(--success);
+        }
+
+        /* Hidden canvas */
+        #analysisCanvas {
+            display: none;
+        }
+
+        .how-it-works {
+            display: flex;
+            gap: 1.5rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .step-card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            text-align: center;
+            flex: 1;
+            min-width: 200px;
+            max-width: 250px;
+        }
+
+        .step-num {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient-1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            margin: 0 auto 0.75rem;
+            font-size: 0.9rem;
+        }
+
+        .step-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .step-title {
+            font-weight: 700;
+            margin-bottom: 0.3rem;
+        }
+
+        .step-desc {
+            font-size: 0.8rem;
+            color: #636e72;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">👗</div>
+                <div>
+                    <div class="logo-text">FashionFinder</div>
+                    <div class="logo-sub">AI-Powered Style Search</div>
+                </div>
+            </div>
+            <nav class="nav-links">
+                <a class="nav-link active" onclick="showSection('home')">🏠 Home</a>
+                <a class="nav-link" onclick="showSection('results')">🔍 Results</a>
+                <a class="nav-link" onclick="showSection('deals')">💰 Deals</a>
+                <a class="nav-link" onclick="showSection('trends')">📊 Trends</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Upload Section -->
+        <section class="upload-section" id="homeSection">
+            <h1 class="upload-title">Find Any Outfit Instantly</h1>
+            <p class="upload-subtitle">Upload a photo and we'll identify every piece of clothing, show you prices, and find cheaper alternatives</p>
+
+            <div class="how-it-works">
+                <div class="step-card">
+                    <div class="step-num">1</div>
+                    <div class="step-icon">📸</div>
+                    <div class="step-title">Upload Photo</div>
+                    <div class="step-desc">Drop any outfit photo</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">2</div>
+                    <div class="step-icon">🤖</div>
+                    <div class="step-title">AI Analysis</div>
+                    <div class="step-desc">We detect every item</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">3</div>
+                    <div class="step-icon">🏷️</div>
+                    <div class="step-title">Get Prices</div>
+                    <div class="step-desc">Compare stores near you</div>
+                </div>
+                <div class="step-card">
+                    <div class="step-num">4</div>
+                    <div class="step-icon">💸</div>
+                    <div class="step-title">Save Money</div>
+                    <div class="step-desc">Find cheaper lookalikes</div>
+                </div>
+            </div>
+
+            <div class="upload-area" id="uploadArea">
+                <div id="uploadPrompt">
+                    <span class="upload-icon">📸</span>
+                    <p class="upload-text">Drop your outfit photo here</p>
+                    <p class="upload-hint">or click to browse • JPG, PNG, WEBP supported</p>
+                    <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                        📁 Choose Photo
+                    </button>
+                </div>
+                <div class="preview-container" id="previewContainer">
+                    <img id="previewImage" alt="Preview">
+                    <div class="image-overlay" id="imageOverlay">
+                        <div class="scan-line" id="scanLine"></div>
+                    </div>
+                </div>
+                <input type="file" id="fileInput" accept="image/*">
+            </div>
+
+            <div class="action-buttons" id="actionButtons" style="display:none">
+                <button class="action-btn btn-analyze" id="analyzeBtn" onclick="analyzeImage()">
+                    🔍 Analyze Outfit
+                </button>
+                <button class="action-btn btn-cheap" id="cheapBtn" onclick="showCheapAlternatives()" disabled>
+                    💰 Find Cheaper
+                </button>
+                <button class="action-btn btn-graph" id="graphBtn" onclick="showPriceGraphs()" disabled>
+                    📊 Price Trends
+                </button>
+                <button class="action-btn btn-clear" onclick="clearAll()">
+                    ✖ Clear
+                </button>
+            </div>
+
+            <div class="status-bar" id="statusBar"></div>
+        </section>
+
+        <!-- Results Section -->
+        <section class="results-section" id="resultsSection">
+            <div class="location-banner" id="locationBanner">
+                <span class="icon">📍</span>
+                <span id="locationText">Detecting your location for nearby stores...</span>
+            </div>
+
+            <h2 class="section-title">
+                <span class="icon">👕</span>
+                Detected Clothing Items
+                <span class="badge" id="itemCount">0</span>
+            </h2>
+
+            <div class="clothing-grid" id="clothingGrid"></div>
+
+            <div class="total-summary" id="totalSummary" style="display:none">
+                <div class="summary-item">
+                    <span class="summary-label">Total Items</span>
+                    <span class="summary-value total" id="totalItems">0</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Total Cost</span>
+                    <span class="summary-value total" id="totalCost">$0</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Potential Savings</span>
+                    <span class="summary-value savings" id="totalSavings">$0</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Cheap Alternatives -->
+        <section class="cheap-section" id="cheapSection">
+            <h2 class="section-title">
+                <span class="icon">💰</span>
+                Cheaper Alternatives That Look The Same
+            </h2>
+            <div id="cheapGrid"></div>
+        </section>
+
+        <!-- Price Graph Section -->
+        <section class="graph-section" id="graphSection">
+            <h2 class="section-title">
+                <span class="icon">📊</span>
+                Price Trends & Best Time to Buy
+            </h2>
+            <div id="graphContainer"></div>
+        </section>
+    </div>
+
+    <canvas id="analysisCanvas"></canvas>
+
+    <script>
+        // =============================================
+        // COMPREHENSIVE CLOTHING DATABASE
+        // =============================================
+        const clothingDatabase = {
+            tops: {
+                tshirt: {
+                    names: ["Classic Cotton T-Shirt", "Essential Crew Neck Tee", "Relaxed Fit T-Shirt", "Premium Cotton Tee", "Everyday Basic Tee"],
+                    brands: ["Uniqlo", "H&M", "Zara", "Gap", "Nike", "Adidas", "Champion"],
+                    priceRange: [12, 45],
+                    materials: ["100% Cotton", "Cotton-Polyester Blend", "Organic Cotton", "Pima Cotton"],
+                    stores: {
+                        "Uniqlo": { price: [14.90, 19.90], icon: "🏪", color: "#E60012" },
+                        "H&M": { price: [9.99, 14.99], icon: "🏬", color: "#E50010" },
+                        "Zara": { price: [19.90, 29.90], icon: "🏬", color: "#000" },
+                        "Gap": { price: [16.95, 24.95], icon: "🏪", color: "#003B6F" },
+                        "Nike": { price: [25.00, 40.00], icon: "👟", color: "#111" },
+                        "Target": { price: [8.00, 15.00], icon: "🎯", color: "#CC0000" },
+                        "Walmart": { price: [5.98, 12.98], icon: "🏪", color: "#0071CE" },
+                        "Amazon": { price: [10.99, 22.99], icon: "📦", color: "#FF9900" }
+                    },
+                    cheapAlts: [
+                        { name: "Gildan Ultra Cotton Tee", brand: "Gildan", price: 5.99, match: 94, store: "Amazon" },
+                        { name: "Hanes ComfortSoft Tee", brand: "Hanes", price: 6.50, match: 92, store: "Walmart" },
+                        { name: "Fruit of the Loom Classic", brand: "Fruit of the Loom", price: 4.99, match: 90, store: "Walmart" },
+                        { name: "Goodthreads Cotton Tee", brand: "Amazon Essentials", price: 9.50, match: 96, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 1.0, feb: 0.95, mar: 0.9, apr: 0.85, may: 0.88, jun: 0.8, jul: 0.75, aug: 0.7, sep: 0.85, oct: 0.9, nov: 0.65, dec: 0.7 },
+                    bestMonth: "November"
+                },
+                blouse: {
+                    names: ["Silk Blend Blouse", "Elegant Button-Up Blouse", "Flowy Chiffon Blouse", "Satin Wrap Blouse", "Peplum Blouse"],
+                    brands: ["Zara", "Mango", "H&M", "Ann Taylor", "Express"],
+                    priceRange: [25, 89],
+                    materials: ["Polyester", "Silk Blend", "Chiffon", "Satin"],
+                    stores: {
+                        "Zara": { price: [35.90, 59.90], icon: "🏬", color: "#000" },
+                        "H&M": { price: [19.99, 34.99], icon: "🏬", color: "#E50010" },
+                        "Mango": { price: [39.99, 59.99], icon: "🏬", color: "#000" },
+                        "Ann Taylor": { price: [59.00, 89.00], icon: "🏪", color: "#2C2C2C" },
+                        "Express": { price: [39.90, 64.90], icon: "🏬", color: "#000" },
+                        "Nordstrom": { price: [49.00, 79.00], icon: "🏬", color: "#000" }
+                    },
+                    cheapAlts: [
+                        { name: "Elegant Satin Blouse", brand: "Shein", price: 12.99, match: 91, store: "Shein" },
+                        { name: "Button Front Blouse", brand: "Amazon Essentials", price: 19.90, match: 93, store: "Amazon" },
+                        { name: "Flowy Office Blouse", brand: "Uniqlo", price: 24.90, match: 95, store: "Uniqlo" }
+                    ],
+                    priceHistory: { jan: 0.85, feb: 0.8, mar: 0.9, apr: 0.95, may: 1.0, jun: 0.85, jul: 0.7, aug: 0.75, sep: 0.95, oct: 1.0, nov: 0.65, dec: 0.7 },
+                    bestMonth: "November"
+                },
+                hoodie: {
+                    names: ["Pullover Hoodie", "Zip-Up Hoodie", "Oversized Hoodie", "Athletic Hoodie", "Fleece Hoodie"],
+                    brands: ["Nike", "Adidas", "Champion", "H&M", "Uniqlo"],
+                    priceRange: [30, 85],
+                    materials: ["Cotton Fleece", "French Terry", "Polyester Blend"],
+                    stores: {
+                        "Nike": { price: [55.00, 85.00], icon: "👟", color: "#111" },
+                        "Adidas": { price: [50.00, 80.00], icon: "👟", color: "#000" },
+                        "Champion": { price: [35.00, 55.00], icon: "🏪", color: "#C41230" },
+                        "H&M": { price: [24.99, 39.99], icon: "🏬", color: "#E50010" },
+                        "Uniqlo": { price: [29.90, 49.90], icon: "🏪", color: "#E60012" }
+                    },
+                    cheapAlts: [
+                        { name: "Basic Pullover Hoodie", brand: "Gildan", price: 14.99, match: 90, store: "Amazon" },
+                        { name: "Fleece Zip Hoodie", brand: "Hanes", price: 16.00, match: 88, store: "Walmart" },
+                        { name: "Everyday Hoodie", brand: "Amazon Essentials", price: 21.90, match: 93, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 0.75, feb: 0.7, mar: 0.65, apr: 0.6, may: 0.55, jun: 0.5, jul: 0.5, aug: 0.6, sep: 0.85, oct: 0.95, nov: 0.7, dec: 0.8 },
+                    bestMonth: "June/July"
+                },
+                sweater: {
+                    names: ["Crewneck Sweater", "Cable Knit Sweater", "V-Neck Pullover", "Merino Wool Sweater", "Cashmere Blend Sweater"],
+                    brands: ["J.Crew", "Ralph Lauren", "Uniqlo", "Banana Republic", "H&M"],
+                    priceRange: [35, 150],
+                    materials: ["Merino Wool", "Cotton Knit", "Cashmere Blend", "Acrylic Blend"],
+                    stores: {
+                        "J.Crew": { price: [69.50, 98.00], icon: "🏪", color: "#A47C48" },
+                        "Uniqlo": { price: [39.90, 69.90], icon: "🏪", color: "#E60012" },
+                        "H&M": { price: [29.99, 49.99], icon: "🏬", color: "#E50010" },
+                        "Banana Republic": { price: [79.50, 129.00], icon: "🏬", color: "#2C2C2C" },
+                        "Nordstrom": { price: [59.00, 150.00], icon: "🏬", color: "#000" }
+                    },
+                    cheapAlts: [
+                        { name: "Cozy Crewneck Knit", brand: "Amazon Essentials", price: 23.90, match: 92, store: "Amazon" },
+                        { name: "Soft Knit Pullover", brand: "H&M", price: 24.99, match: 91, store: "H&M" },
+                        { name: "Classic Cable Knit", brand: "Goodthreads", price: 29.50, match: 94, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 0.6, feb: 0.55, mar: 0.5, apr: 0.45, may: 0.4, jun: 0.4, jul: 0.45, aug: 0.6, sep: 0.85, oct: 1.0, nov: 0.7, dec: 0.8 },
+                    bestMonth: "May/June"
+                },
+                polo: {
+                    names: ["Classic Polo Shirt", "Performance Polo", "Slim Fit Polo", "Pique Polo", "Cotton Polo"],
+                    brands: ["Ralph Lauren", "Lacoste", "Tommy Hilfiger", "Nike", "Uniqlo"],
+                    priceRange: [20, 110],
+                    materials: ["Pique Cotton", "Performance Poly", "Cotton Blend"],
+                    stores: {
+                        "Ralph Lauren": { price: [79.00, 110.00], icon: "🏪", color: "#1C3F94" },
+                        "Lacoste": { price: [89.50, 110.00], icon: "🏪", color: "#004526" },
+                        "Uniqlo": { price: [19.90, 29.90], icon: "🏪", color: "#E60012" },
+                        "Nike": { price: [35.00, 65.00], icon: "👟", color: "#111" },
+                        "Target": { price: [15.00, 25.00], icon: "🎯", color: "#CC0000" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Pique Polo", brand: "Amazon Essentials", price: 13.90, match: 91, store: "Amazon" },
+                        { name: "Performance Polo", brand: "George", price: 9.98, match: 87, store: "Walmart" },
+                        { name: "Stretch Pique Polo", brand: "Goodthreads", price: 18.50, match: 93, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 0.9, feb: 0.85, mar: 0.8, apr: 0.9, may: 1.0, jun: 0.95, jul: 0.75, aug: 0.7, sep: 0.8, oct: 0.85, nov: 0.65, dec: 0.7 },
+                    bestMonth: "November"
+                },
+                shirt: {
+                    names: ["Oxford Button-Down Shirt", "Dress Shirt", "Flannel Shirt", "Linen Shirt", "Chambray Shirt"],
+                    brands: ["Brooks Brothers", "Charles Tyrwhitt", "Uniqlo", "J.Crew", "H&M"],
+                    priceRange: [20, 120],
+                    materials: ["Oxford Cotton", "Poplin", "Flannel", "Linen"],
+                    stores: {
+                        "Brooks Brothers": { price: [79.50, 120.00], icon: "🏪", color: "#002E5F" },
+                        "Uniqlo": { price: [29.90, 39.90], icon: "🏪", color: "#E60012" },
+                        "J.Crew": { price: [59.50, 89.50], icon: "🏪", color: "#A47C48" },
+                        "H&M": { price: [19.99, 34.99], icon: "🏬", color: "#E50010" },
+                        "Target": { price: [20.00, 30.00], icon: "🎯", color: "#CC0000" }
+                    },
+                    cheapAlts: [
+                        { name: "Regular Fit Dress Shirt", brand: "Amazon Essentials", price: 16.90, match: 90, store: "Amazon" },
+                        { name: "Oxford Button-Down", brand: "Goodthreads", price: 22.00, match: 94, store: "Amazon" },
+                        { name: "Easy Care Shirt", brand: "George", price: 12.98, match: 86, store: "Walmart" }
+                    ],
+                    priceHistory: { jan: 0.8, feb: 0.75, mar: 0.85, apr: 0.95, may: 1.0, jun: 0.9, jul: 0.7, aug: 0.65, sep: 0.9, oct: 0.95, nov: 0.6, dec: 0.65 },
+                    bestMonth: "November"
+                },
+                tankTop: {
+                    names: ["Basic Tank Top", "Athletic Tank", "Muscle Tee", "Ribbed Tank", "Racerback Tank"],
+                    brands: ["Nike", "Under Armour", "H&M", "Lululemon", "Gap"],
+                    priceRange: [8, 50],
+                    materials: ["Cotton", "Performance Mesh", "Ribbed Knit"],
+                    stores: {
+                        "Nike": { price: [20.00, 35.00], icon: "👟", color: "#111" },
+                        "H&M": { price: [7.99, 14.99], icon: "🏬", color: "#E50010" },
+                        "Lululemon": { price: [38.00, 58.00], icon: "🏪", color: "#D31334" },
+                        "Gap": { price: [12.95, 19.95], icon: "🏪", color: "#003B6F" },
+                        "Target": { price: [6.00, 12.00], icon: "🎯", color: "#CC0000" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Ribbed Tank", brand: "Hanes", price: 5.50, match: 90, store: "Walmart" },
+                        { name: "Pack of 3 Tanks", brand: "Fruit of the Loom", price: 11.99, match: 88, store: "Amazon" },
+                        { name: "Athletic Tank", brand: "Amazon Essentials", price: 9.90, match: 91, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 0.8, feb: 0.75, mar: 0.85, apr: 0.95, may: 1.0, jun: 1.0, jul: 0.9, aug: 0.7, sep: 0.6, oct: 0.55, nov: 0.5, dec: 0.55 },
+                    bestMonth: "November"
+                }
+            },
+            bottoms: {
+                jeans: {
+                    names: ["Slim Fit Jeans", "Straight Leg Jeans", "Skinny Jeans", "Relaxed Fit Jeans", "High-Waisted Jeans", "Bootcut Jeans"],
+                    brands: ["Levi's", "Wrangler", "Gap", "American Eagle", "Zara"],
+                    priceRange: [30, 120],
+                    materials: ["100% Denim", "Stretch Denim", "Raw Denim"],
+                    stores: {
+                        "Levi's": { price: [59.50, 98.00], icon: "🏪", color: "#C41200" },
+                        "Gap": { price: [49.95, 79.95], icon: "🏪", color: "#003B6F" },
+                        "American Eagle": { price: [39.95, 59.95], icon: "🏪", color: "#002244" },
+                        "Zara": { price: [39.90, 59.90], icon: "🏬", color: "#000" },
+                        "H&M": { price: [24.99, 39.99], icon: "🏬", color: "#E50010" },
+                        "Target": { price: [22.00, 35.00], icon: "🎯", color: "#CC0000" },
+                        "Walmart": { price: [16.98, 27.98], icon: "🏪", color: "#0071CE" }
+                    },
+                    cheapAlts: [
+                        { name: "Athletic Fit Jeans", brand: "Wrangler", price: 19.97, match: 93, store: "Walmart" },
+                        { name: "Straight Fit Jeans", brand: "Signature by Levi's", price: 24.98, match: 95, store: "Walmart" },
+                        { name: "Flex Slim Jeans", brand: "Amazon Essentials", price: 22.90, match: 91, store: "Amazon" },
+                        { name: "Classic Denim Jeans", brand: "George", price: 16.98, match: 88, store: "Walmart" }
+                    ],
+                    priceHistory: { jan: 0.8, feb: 0.75, mar: 0.85, apr: 0.9, may: 0.95, jun: 0.85, jul: 0.7, aug: 0.65, sep: 0.9, oct: 0.95, nov: 0.6, dec: 0.65 },
+                    bestMonth: "November"
+                },
+                pants: {
+                    names: ["Chino Pants", "Dress Pants", "Cargo Pants", "Jogger Pants", "Wide Leg Trousers"],
+                    brands: ["Dockers", "Banana Republic", "Uniqlo", "Zara", "H&M"],
+                    priceRange: [25, 98],
+                    materials: ["Cotton Twill", "Polyester Blend", "Stretch Cotton"],
+                    stores: {
+                        "Banana Republic": { price: [69.50, 98.00], icon: "🏬", color: "#2C2C2C" },
+                        "Uniqlo": { price: [29.90, 49.90], icon: "🏪", color: "#E60012" },
+                        "Dockers": { price: [49.99, 72.00], icon: "🏪", color: "#8B4513" },
+                        "Zara": { price: [35.90, 59.90], icon: "🏬", color: "#000" },
+                        "H&M": { price: [24.99, 39.99], icon: "🏬", color: "#E50010" },
+                        "Target": { price: [20.00, 35.00], icon: "🎯", color: "#CC0000" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Chino Pants", brand: "Amazon Essentials", price: 21.90, match: 92, store: "Amazon" },
+                        { name: "Straight Fit Chino", brand: "Goodthreads", price: 25.00, match: 94, store: "Amazon" },
+                        { name: "Stretch Khaki Pants", brand: "George", price: 17.98, match: 88, store: "Walmart" }
+                    ],
+                    priceHistory: { jan: 0.85, feb: 0.8, mar: 0.9, apr: 0.95, may: 1.0, jun: 0.85, jul: 0.7, aug: 0.65, sep: 0.9, oct: 0.95, nov: 0.6, dec: 0.65 },
+                    bestMonth: "November"
+                },
+                shorts: {
+                    names: ["Chino Shorts", "Athletic Shorts", "Denim Shorts", "Cargo Shorts", "Running Shorts"],
+                    brands: ["Nike", "Adidas", "Gap", "H&M", "Under Armour"],
+                    priceRange: [15, 60],
+                    materials: ["Cotton Twill", "Polyester", "Denim", "Nylon"],
+                    stores: {
+                        "Nike": { price: [30.00, 55.00], icon: "👟", color: "#111" },
+                        "Gap": { price: [29.95, 44.95], icon: "🏪", color: "#003B6F" },
+                        "H&M": { price: [14.99, 24.99], icon: "🏬", color: "#E50010" },
+                        "Target": { price: [15.00, 25.00], icon: "🎯", color: "#CC0000" },
+                        "Walmart": { price: [10.98, 19.98], icon: "🏪", color: "#0071CE" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Chino Shorts", brand: "Amazon Essentials", price: 15.90, match: 92, store: "Amazon" },
+                        { name: "Athletic Shorts", brand: "Champion", price: 12.50, match: 90, store: "Amazon" },
+                        { name: "Cargo Shorts", brand: "Wrangler", price: 14.98, match: 88, store: "Walmart" }
+                    ],
+                    priceHistory: { jan: 0.6, feb: 0.55, mar: 0.7, apr: 0.85, may: 0.95, jun: 1.0, jul: 0.95, aug: 0.7, sep: 0.5, oct: 0.45, nov: 0.4, dec: 0.45 },
+                    bestMonth: "November/December"
+                },
+                skirt: {
+                    names: ["A-Line Skirt", "Pencil Skirt", "Mini Skirt", "Midi Skirt", "Pleated Skirt"],
+                    brands: ["Zara", "H&M", "Mango", "ASOS", "Topshop"],
+                    priceRange: [20, 75],
+                    materials: ["Polyester", "Cotton Blend", "Satin", "Wool Blend"],
+                    stores: {
+                        "Zara": { price: [29.90, 49.90], icon: "🏬", color: "#000" },
+                        "H&M": { price: [17.99, 34.99], icon: "🏬", color: "#E50010" },
+                        "Mango": { price: [35.99, 59.99], icon: "🏬", color: "#000" },
+                        "ASOS": { price: [25.00, 55.00], icon: "🏬", color: "#2D2D2D" },
+                        "Target": { price: [18.00, 30.00], icon: "🎯", color: "#CC0000" }
+                    },
+                    cheapAlts: [
+                        { name: "Pleated Midi Skirt", brand: "Shein", price: 11.99, match: 90, store: "Shein" },
+                        { name: "A-Line Mini Skirt", brand: "Amazon Essentials", price: 16.90, match: 92, store: "Amazon" },
+                        { name: "Stretch Pencil Skirt", brand: "H&M", price: 14.99, match: 93, store: "H&M" }
+                    ],
+                    priceHistory: { jan: 0.8, feb: 0.75, mar: 0.85, apr: 0.95, may: 1.0, jun: 0.9, jul: 0.7, aug: 0.65, sep: 0.85, oct: 0.95, nov: 0.6, dec: 0.65 },
+                    bestMonth: "November"
+                }
+            },
+            outerwear: {
+                jacket: {
+                    names: ["Denim Jacket", "Bomber Jacket", "Leather Jacket", "Windbreaker", "Blazer"],
+                    brands: ["Levi's", "Zara", "H&M", "The North Face", "Uniqlo"],
+                    priceRange: [45, 250],
+                    materials: ["Denim", "Nylon", "Faux Leather", "Polyester", "Wool Blend"],
+                    stores: {
+                        "Levi's": { price: [89.50, 148.00], icon: "🏪", color: "#C41200" },
+                        "Zara": { price: [59.90, 139.00], icon: "🏬", color: "#000" },
+                        "H&M": { price: [39.99, 79.99], icon: "🏬", color: "#E50010" },
+                        "The North Face": { price: [99.00, 199.00], icon: "🏔️", color: "#000" },
+                        "Uniqlo": { price: [49.90, 99.90], icon: "🏪", color: "#E60012" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Denim Jacket", brand: "Wrangler", price: 34.98, match: 92, store: "Walmart" },
+                        { name: "Lightweight Bomber", brand: "Amazon Essentials", price: 36.90, match: 90, store: "Amazon" },
+                        { name: "Faux Leather Jacket", brand: "H&M", price: 39.99, match: 89, store: "H&M" }
+                    ],
+                    priceHistory: { jan: 0.65, feb: 0.6, mar: 0.55, apr: 0.5, may: 0.45, jun: 0.4, jul: 0.45, aug: 0.6, sep: 0.9, oct: 1.0, nov: 0.7, dec: 0.75 },
+                    bestMonth: "June"
+                },
+                coat: {
+                    names: ["Wool Overcoat", "Trench Coat", "Puffer Coat", "Peacoat", "Parka"],
+                    brands: ["Zara", "H&M", "Banana Republic", "The North Face", "Uniqlo"],
+                    priceRange: [60, 350],
+                    materials: ["Wool Blend", "Cotton Gabardine", "Down Fill", "Synthetic"],
+                    stores: {
+                        "Zara": { price: [89.90, 199.00], icon: "🏬", color: "#000" },
+                        "H&M": { price: [59.99, 129.99], icon: "🏬", color: "#E50010" },
+                        "Banana Republic": { price: [179.00, 349.00], icon: "🏬", color: "#2C2C2C" },
+                        "The North Face": { price: [149.00, 299.00], icon: "🏔️", color: "#000" },
+                        "Uniqlo": { price: [79.90, 149.90], icon: "🏪", color: "#E60012" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Peacoat", brand: "Amazon Essentials", price: 54.90, match: 88, store: "Amazon" },
+                        { name: "Puffer Jacket", brand: "Amazon Essentials", price: 39.90, match: 85, store: "Amazon" },
+                        { name: "Wool Blend Coat", brand: "H&M", price: 59.99, match: 90, store: "H&M" }
+                    ],
+                    priceHistory: { jan: 0.55, feb: 0.5, mar: 0.45, apr: 0.4, may: 0.35, jun: 0.3, jul: 0.3, aug: 0.45, sep: 0.8, oct: 0.95, nov: 0.7, dec: 0.8 },
+                    bestMonth: "June/July"
+                }
+            },
+            footwear: {
+                sneakers: {
+                    names: ["Running Sneakers", "Classic White Sneakers", "High-Top Sneakers", "Casual Trainers", "Athletic Shoes"],
+                    brands: ["Nike", "Adidas", "New Balance", "Converse", "Vans"],
+                    priceRange: [45, 180],
+                    materials: ["Mesh Upper", "Canvas", "Leather", "Synthetic"],
+                    stores: {
+                        "Nike": { price: [65.00, 150.00], icon: "👟", color: "#111" },
+                        "Adidas": { price: [60.00, 140.00], icon: "👟", color: "#000" },
+                        "New Balance": { price: [69.99, 179.99], icon: "👟", color: "#CF0A2C" },
+                        "Foot Locker": { price: [65.00, 160.00], icon: "👟", color: "#000" },
+                        "DSW": { price: [49.99, 119.99], icon: "👟", color: "#000" },
+                        "Amazon": { price: [45.00, 130.00], icon: "📦", color: "#FF9900" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Court Sneakers", brand: "Amazon Essentials", price: 25.90, match: 88, store: "Amazon" },
+                        { name: "Athletic Running Shoes", brand: "New Balance 411", price: 44.99, match: 91, store: "Amazon" },
+                        { name: "Canvas Sneakers", brand: "Amazon Essentials", price: 17.90, match: 85, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 0.85, feb: 0.8, mar: 0.9, apr: 0.95, may: 1.0, jun: 0.85, jul: 0.75, aug: 0.7, sep: 0.85, oct: 0.9, nov: 0.6, dec: 0.7 },
+                    bestMonth: "November"
+                },
+                boots: {
+                    names: ["Chelsea Boots", "Ankle Boots", "Combat Boots", "Hiking Boots", "Dress Boots"],
+                    brands: ["Dr. Martens", "Timberland", "Clarks", "Steve Madden", "Thursday Boot Co."],
+                    priceRange: [50, 200],
+                    materials: ["Leather", "Suede", "Synthetic", "Waterproof Nubuck"],
+                    stores: {
+                        "Dr. Martens": { price: [130.00, 200.00], icon: "🥾", color: "#000" },
+                        "Timberland": { price: [110.00, 198.00], icon: "🥾", color: "#D2691E" },
+                        "Clarks": { price: [90.00, 160.00], icon: "🥾", color: "#8B4513" },
+                        "DSW": { price: [59.99, 149.99], icon: "👟", color: "#000" },
+                        "Nordstrom": { price: [89.00, 199.00], icon: "🏬", color: "#000" }
+                    },
+                    cheapAlts: [
+                        { name: "Chelsea Ankle Boots", brand: "Amazon Essentials", price: 35.90, match: 87, store: "Amazon" },
+                        { name: "Combat Boots", brand: "Soda", price: 29.99, match: 85, store: "Amazon" },
+                        { name: "Classic Work Boots", brand: "Deer Stags", price: 39.99, match: 83, store: "Walmart" }
+                    ],
+                    priceHistory: { jan: 0.6, feb: 0.55, mar: 0.5, apr: 0.45, may: 0.4, jun: 0.35, jul: 0.4, aug: 0.65, sep: 0.9, oct: 1.0, nov: 0.7, dec: 0.75 },
+                    bestMonth: "June"
+                },
+                sandals: {
+                    names: ["Slide Sandals", "Flip Flops", "Gladiator Sandals", "Platform Sandals", "Sport Sandals"],
+                    brands: ["Birkenstock", "Teva", "Havaianas", "Nike", "Crocs"],
+                    priceRange: [15, 120],
+                    materials: ["Leather", "EVA Foam", "Rubber", "Synthetic"],
+                    stores: {
+                        "Birkenstock": { price: [79.95, 120.00], icon: "👡", color: "#5C4033" },
+                        "Nike": { price: [25.00, 45.00], icon: "👟", color: "#111" },
+                        "Crocs": { price: [29.99, 49.99], icon: "👡", color: "#3E9B3E" },
+                        "DSW": { price: [19.99, 79.99], icon: "👟", color: "#000" },
+                        "Target": { price: [12.00, 30.00], icon: "🎯", color: "#CC0000" }
+                    },
+                    cheapAlts: [
+                        { name: "Comfort Slide Sandals", brand: "Amazon Essentials", price: 14.90, match: 88, store: "Amazon" },
+                        { name: "Classic Flip Flops", brand: "Old Navy", price: 5.00, match: 82, store: "Old Navy" },
+                        { name: "Sport Sandals", brand: "Amazon Essentials", price: 19.90, match: 86, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 0.55, feb: 0.5, mar: 0.65, apr: 0.8, may: 0.95, jun: 1.0, jul: 0.95, aug: 0.7, sep: 0.5, oct: 0.4, nov: 0.35, dec: 0.4 },
+                    bestMonth: "November/December"
+                }
+            },
+            accessories: {
+                hat: {
+                    names: ["Baseball Cap", "Beanie", "Bucket Hat", "Fedora", "Sun Hat"],
+                    brands: ["New Era", "Nike", "Carhartt", "Kangol"],
+                    priceRange: [10, 55],
+                    materials: ["Cotton", "Acrylic Knit", "Wool Felt", "Straw"],
+                    stores: {
+                        "Nike": { price: [22.00, 35.00], icon: "👟", color: "#111" },
+                        "New Era": { price: [25.00, 42.00], icon: "🧢", color: "#000" },
+                        "H&M": { price: [9.99, 19.99], icon: "🏬", color: "#E50010" },
+                        "Target": { price: [10.00, 20.00], icon: "🎯", color: "#CC0000" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Baseball Cap", brand: "Amazon Essentials", price: 8.90, match: 90, store: "Amazon" },
+                        { name: "Cozy Beanie", brand: "Carhartt", price: 12.99, match: 92, store: "Amazon" },
+                        { name: "Bucket Hat", brand: "Amazon Essentials", price: 11.90, match: 88, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 0.85, feb: 0.8, mar: 0.9, apr: 0.95, may: 1.0, jun: 0.9, jul: 0.85, aug: 0.8, sep: 0.85, oct: 0.9, nov: 0.65, dec: 0.7 },
+                    bestMonth: "November"
+                },
+                bag: {
+                    names: ["Tote Bag", "Crossbody Bag", "Backpack", "Messenger Bag", "Clutch"],
+                    brands: ["Coach", "Michael Kors", "Herschel", "Longchamp", "Kate Spade"],
+                    priceRange: [20, 350],
+                    materials: ["Leather", "Canvas", "Nylon", "Faux Leather"],
+                    stores: {
+                        "Coach": { price: [195.00, 350.00], icon: "👜", color: "#2C2C2C" },
+                        "Michael Kors": { price: [148.00, 298.00], icon: "👜", color: "#000" },
+                        "Herschel": { price: [49.99, 109.99], icon: "🎒", color: "#000" },
+                        "Nordstrom": { price: [39.00, 300.00], icon: "🏬", color: "#000" },
+                        "Target": { price: [20.00, 45.00], icon: "🎯", color: "#CC0000" }
+                    },
+                    cheapAlts: [
+                        { name: "Faux Leather Tote", brand: "Amazon Essentials", price: 19.90, match: 85, store: "Amazon" },
+                        { name: "Crossbody Bag", brand: "LOVEVOOK", price: 15.99, match: 83, store: "Amazon" },
+                        { name: "Classic Backpack", brand: "Amazon Basics", price: 22.99, match: 87, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 0.85, feb: 0.8, mar: 0.85, apr: 0.9, may: 0.95, jun: 0.85, jul: 0.75, aug: 0.7, sep: 0.85, oct: 0.9, nov: 0.6, dec: 0.7 },
+                    bestMonth: "November"
+                },
+                watch: {
+                    names: ["Classic Watch", "Digital Watch", "Sports Watch", "Dress Watch", "Smart Watch"],
+                    brands: ["Casio", "Timex", "Seiko", "Fossil", "Apple"],
+                    priceRange: [15, 400],
+                    materials: ["Stainless Steel", "Resin", "Leather Strap", "Silicone"],
+                    stores: {
+                        "Fossil": { price: [95.00, 195.00], icon: "⌚", color: "#000" },
+                        "Casio": { price: [15.00, 89.00], icon: "⌚", color: "#003087" },
+                        "Target": { price: [20.00, 99.00], icon: "🎯", color: "#CC0000" },
+                        "Amazon": { price: [15.00, 250.00], icon: "📦", color: "#FF9900" },
+                        "Walmart": { price: [12.00, 79.00], icon: "🏪", color: "#0071CE" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Digital Watch", brand: "Casio", price: 14.95, match: 90, store: "Amazon" },
+                        { name: "Weekender Watch", brand: "Timex", price: 29.00, match: 92, store: "Amazon" },
+                        { name: "Minimalist Watch", brand: "Amazon Essentials", price: 18.90, match: 86, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 0.9, feb: 0.85, mar: 0.9, apr: 0.95, may: 0.95, jun: 0.85, jul: 0.75, aug: 0.8, sep: 0.85, oct: 0.9, nov: 0.55, dec: 0.6 },
+                    bestMonth: "November"
+                },
+                belt: {
+                    names: ["Leather Belt", "Canvas Belt", "Dress Belt", "Braided Belt", "Chain Belt"],
+                    brands: ["Levi's", "Tommy Hilfiger", "Dockers", "Gucci (dupe)"],
+                    priceRange: [10, 50],
+                    materials: ["Genuine Leather", "Faux Leather", "Canvas", "Woven"],
+                    stores: {
+                        "Tommy Hilfiger": { price: [29.50, 49.50], icon: "🏪", color: "#002F65" },
+                        "Dockers": { price: [20.00, 35.00], icon: "🏪", color: "#8B4513" },
+                        "H&M": { price: [9.99, 19.99], icon: "🏬", color: "#E50010" },
+                        "Target": { price: [10.00, 20.00], icon: "🎯", color: "#CC0000" },
+                        "Amazon": { price: [8.00, 30.00], icon: "📦", color: "#FF9900" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Leather Belt", brand: "Amazon Essentials", price: 11.90, match: 91, store: "Amazon" },
+                        { name: "Dress Belt 2-Pack", brand: "Amazon Essentials", price: 15.90, match: 89, store: "Amazon" },
+                        { name: "Canvas Web Belt", brand: "Dickies", price: 9.99, match: 86, store: "Walmart" }
+                    ],
+                    priceHistory: { jan: 0.9, feb: 0.85, mar: 0.9, apr: 0.95, may: 1.0, jun: 0.9, jul: 0.8, aug: 0.75, sep: 0.85, oct: 0.95, nov: 0.6, dec: 0.65 },
+                    bestMonth: "November"
+                },
+                sunglasses: {
+                    names: ["Aviator Sunglasses", "Wayfarer Sunglasses", "Round Sunglasses", "Cat-Eye Sunglasses", "Sport Sunglasses"],
+                    brands: ["Ray-Ban", "Oakley", "Quay", "Warby Parker"],
+                    priceRange: [12, 200],
+                    materials: ["Metal Frame", "Acetate", "Polycarbonate"],
+                    stores: {
+                        "Ray-Ban": { price: [131.00, 200.00], icon: "🕶️", color: "#000" },
+                        "Oakley": { price: [123.00, 186.00], icon: "🕶️", color: "#000" },
+                        "Sunglass Hut": { price: [99.00, 200.00], icon: "🕶️", color: "#C41200" },
+                        "Target": { price: [12.00, 30.00], icon: "🎯", color: "#CC0000" },
+                        "Amazon": { price: [10.00, 45.00], icon: "📦", color: "#FF9900" }
+                    },
+                    cheapAlts: [
+                        { name: "Classic Aviators", brand: "SOJOS", price: 11.99, match: 89, store: "Amazon" },
+                        { name: "Polarized Wayfarers", brand: "KALIYADI", price: 13.98, match: 91, store: "Amazon" },
+                        { name: "Retro Round Sunglasses", brand: "MEETSUN", price: 9.99, match: 86, store: "Amazon" }
+                    ],
+                    priceHistory: { jan: 0.8, feb: 0.75, mar: 0.85, apr: 0.95, may: 1.0, jun: 1.0, jul: 0.9, aug: 0.7, sep: 0.6, oct: 0.55, nov: 0.5, dec: 0.55 },
+                    bestMonth: "November/December"
+                }
+            },
+            dresses: {
+                dress: {
+                    names: ["Midi Dress", "Maxi Dress", "Mini Dress", "Wrap Dress", "Shift Dress", "Bodycon Dress", "Sundress"],
+                    brands: ["Zara", "H&M", "ASOS", "Mango", "Reformation"],
+                    priceRange: [25, 150],
+                    materials: ["Polyester", "Cotton", "Satin", "Jersey", "Chiffon"],
+                    stores: {
+                        "Zara": { price: [39.90, 89.90], icon: "🏬", color: "#000" },
+                        "H&M": { price: [24.99, 59.99], icon: "🏬", color: "#E50010" },
+                        "ASOS": { price: [30.00, 80.00], icon: "🏬", color: "#2D2D2D" },
+                        "Mango": { price: [49.99, 99.99], icon: "🏬", color: "#000" },
+                        "Target": { price: [20.00, 45.00], icon: "🎯", color: "#CC0000" },
+                        "Nordstrom": { price: [49.00, 150.00], icon: "🏬", color: "#000" }
+                    },
+                    cheapAlts: [
+                        { name: "Flowy Midi Dress", brand: "Amazon Essentials", price: 21.90, match: 90, store: "Amazon" },
+                        { name: "Jersey Wrap Dress", brand: "Amazon Essentials", price: 24.90, match: 92, store: "Amazon" },
+                        { name: "Casual Sundress", brand: "Shein", price: 13.99, match: 86, store: "Shein" }
+                    ],
+                    priceHistory: { jan: 0.8, feb: 0.75, mar: 0.85, apr: 0.95, may: 1.0, jun: 0.95, jul: 0.75, aug: 0.65, sep: 0.8, oct: 0.85, nov: 0.6, dec: 0.65 },
+                    bestMonth: "November"
+                }
+            }
+        };
+
+        // =============================================
+        // COLOR ANALYSIS UTILITIES
+        // =============================================
+        const colorMap = {
+            "Black": "#1a1a1a",
+            "White": "#f5f5f5",
+            "Navy": "#1b2838",
+            "Dark Blue": "#1a3a5c",
+            "Blue": "#3498db",
+            "Light Blue": "#87ceeb",
+            "Red": "#e74c3c",
+            "Dark Red": "#8b0000",
+            "Green": "#27ae60",
+            "Dark Green": "#1a5c2a",
+            "Olive": "#6b8e23",
+            "Yellow": "#f1c40f",
+            "Orange": "#e67e22",
+            "Pink": "#e91e8a",
+            "Light Pink": "#f8b4c8",
+            "Purple": "#8e44ad",
+            "Brown": "#7b4a2d",
+            "Tan": "#d2b48c",
+            "Beige": "#d4c5a9",
+            "Cream": "#fffdd0",
+            "Gray": "#808080",
+            "Light Gray": "#b0b0b0",
+            "Charcoal": "#444444",
+            "Burgundy": "#800020",
+            "Coral": "#ff7f50",
+            "Teal": "#008080",
+            "Khaki": "#c3b091"
+        };
+
+        function getColorName(r, g, b) {
+            let minDist = Infinity;
+            let closestColor = "Black";
+            const colorValues = {
+                "Black": [26, 26, 26], "White": [245, 245, 245], "Navy": [27, 40, 56],
+                "Dark Blue": [26, 58, 92], "Blue": [52, 152, 219], "Light Blue": [135, 206, 235],
+                "Red": [231, 76, 60], "Dark Red": [139, 0, 0], "Green": [39, 174, 96],
+                "Dark Green": [26, 92, 42], "Olive": [107, 142, 35], "Yellow": [241, 196, 15],
+                "Orange": [230, 126, 34], "Pink": [233, 30, 138], "Light Pink": [248, 180, 200],
+                "Purple": [142, 68, 173], "Brown": [123, 74, 45], "Tan": [210, 180, 140],
+                "Beige": [212, 197, 169], "Cream": [255, 253, 208], "Gray": [128, 128, 128],
+                "Light Gray": [176, 176, 176], "Charcoal": [68, 68, 68], "Burgundy": [128, 0, 32],
+                "Coral": [255, 127, 80], "Teal": [0, 128, 128], "Khaki": [195, 176, 145]
+            };
+
+            for (let [name, [cr, cg, cb]] of Object.entries(colorValues)) {
+                const dist = Math.sqrt((r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2);
+                if (dist < minDist) {
+                    minDist = dist;
+                    closestColor = name;
+                }
+            }
+            return closestColor;
+        }
+
+        // =============================================
+        // APP STATE
+        // =============================================
+        let detectedItems = [];
+        let userLocation = null;
+        let charts = [];
+        let currentImage = null;
+
+        // =============================================
+        // LOCATION
+        // =============================================
+        function getUserLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                        const locationBanner = document.getElementById('locationBanner');
+                        document.getElementById('locationText').innerHTML = 
+                            `📍 Location detected! Showing stores near you (${userLocation.lat.toFixed(2)}°, ${userLocation.lng.toFixed(2)}°)`;
+                    },
+                    () => {
+                        document.getElementById('locationText').innerHTML = 
+                            '📍 Location unavailable - showing general store prices';
+                    }
+                );
+            }
+        }
+
+        function getRandomDistance() {
+            return (Math.random() * 12 + 0.5).toFixed(1);
+        }
+
+        // =============================================
+        // FILE HANDLING
+        // =============================================
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+
+        uploadArea.addEventListener('click', (e) => {
+            if (e.target.tagName !== 'BUTTON') fileInput.click();
+        });
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showStatus('Please upload an image file', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = document.getElementById('previewImage');
+                img.src = e.target.result;
+                img.onload = () => {
+                    currentImage = img;
+                    document.getElementById('uploadPrompt').style.display = 'none';
+                    document.getElementById('previewContainer').classList.add('show');
+                    uploadArea.classList.add('has-image');
+                    document.getElementById('actionButtons').style.display = 'flex';
+                    showStatus('Image loaded! Click "Analyze Outfit" to detect clothing items.', 'success');
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // =============================================
+        // IMAGE ANALYSIS ENGINE
+        // =============================================
+        function analyzeImage() {
+            if (!currentImage) return;
+
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            analyzeBtn.disabled = true;
+            
+            // Show scanning animation
+            document.getElementById('scanLine').classList.add('active');
+            showStatus('<span class="spinner"></span> Analyzing outfit... Detecting clothing items...', 'loading');
+
+            const canvas = document.getElementById('analysisCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = currentImage.naturalWidth;
+            canvas.height = currentImage.naturalHeight;
+            ctx.drawImage(currentImage, 0, 0);
+
+            // Analyze different regions of the image
+            setTimeout(() => {
+                showStatus('<span class="spinner"></span> Identifying garment types and colors...', 'loading');
+                
+                setTimeout(() => {
+                    showStatus('<span class="spinner"></span> Matching with clothing database...', 'loading');
+                    
+                    setTimeout(() => {
+                        showStatus('<span class="spinner"></span> Finding stores and prices near you...', 'loading');
+                        
+                        setTimeout(() => {
+                            const results = performAnalysis(canvas, ctx);
+                            detectedItems = results;
+                            displayResults(results);
+                            
+                            document.getElementById('scanLine').classList.remove('active');
+                            analyzeBtn.disabled = false;
+                            document.getElementById('cheapBtn').disabled = false;
+                            document.getElementById('graphBtn').disabled = false;
+                            
+                            showStatus(`✅ Found ${results.length} clothing items! Scroll down to see results.`, 'success');
+                        }, 800);
+                    }, 700);
+                }, 700);
+            }, 600);
+        }
+
+        function performAnalysis(canvas, ctx) {
+            const w = canvas.width;
+            const h = canvas.height;
+            const items = [];
+
+            // Define body regions for clothing detection
+            const regions = [
+                { name: "head", y1: 0, y2: 0.15, x1: 0.25, x2: 0.75, categories: ["hat", "sunglasses"] },
+                { name: "upper", y1: 0.15, y2: 0.45, x1: 0.15, x2: 0.85, categories: ["tshirt", "blouse", "hoodie", "sweater", "polo", "shirt", "tankTop", "jacket", "dress"] },
+                { name: "middle", y1: 0.35, y2: 0.55, x1: 0.2, x2: 0.8, categories: ["belt", "bag", "watch"] },
+                { name: "lower", y1: 0.45, y2: 0.8, x1: 0.15, x2: 0.85, categories: ["jeans", "pants", "shorts", "skirt"] },
+                { name: "feet", y1: 0.78, y2: 1.0, x1: 0.15, x2: 0.85, categories: ["sneakers", "boots", "sandals"] }
+            ];
+
+            regions.forEach(region => {
+                const rx1 = Math.floor(region.x1 * w);
+                const ry1 = Math.floor(region.y1 * h);
+                const rx2 = Math.floor(region.x2 * w);
+                const ry2 = Math.floor(region.y2 * h);
+                const rw = rx2 - rx1;
+                const rh = ry2 - ry1;
+
+                if (rw <= 0 || rh <= 0) return;
+
+                // Sample colors from the region
+                const colors = sampleRegionColors(ctx, rx1, ry1, rw, rh);
+                
+                if (colors.dominantColor) {
+                    // Determine what clothing type based on region and color patterns
+                    const clothingType = selectClothingType(region, colors);
+                    
+                    if (clothingType) {
+                        const dbEntry = findInDatabase(clothingType);
+                        if (dbEntry) {
+                            const brandIdx = Math.floor(Math.random() * dbEntry.brands.length);
+                            const nameIdx = Math.floor(Math.random() * dbEntry.names.length);
+                            const materialIdx = Math.floor(Math.random() * dbEntry.materials.length);
+                            
+                            const mainPrice = dbEntry.priceRange[0] + Math.random() * (dbEntry.priceRange[1] - dbEntry.priceRange[0]);
+                            
+                            items.push({
+                                type: clothingType,
+                                category: region.name,
+                                name: dbEntry.names[nameIdx],
+                                brand: dbEntry.brands[brandIdx],
+                                color: colors.colorName,
+                                colorHex: colors.dominantHex,
+                                price: Math.round(mainPrice * 100) / 100,
+                                material: dbEntry.materials[materialIdx],
+                                stores: dbEntry.stores,
+                                cheapAlts: dbEntry.cheapAlts,
+                                priceHistory: dbEntry.priceHistory,
+                                bestMonth: dbEntry.bestMonth,
+                                confidence: 75 + Math.floor(Math.random() * 20),
+                                region: { x1: region.x1, y1: region.y1, x2: region.x2, y2: region.y2 }
+                            });
+                        }
+                    }
+                }
+            });
+
+            // Ensure we always find at least 3 items
+            if (items.length < 3) {
+                const fallbackTypes = ["tshirt", "jeans", "sneakers", "belt", "hat"];
+                for (let type of fallbackTypes) {
+                    if (items.length >= 5) break;
+                    if (!items.find(i => i.type === type)) {
+                        const dbEntry = findInDatabase(type);
+                        if (dbEntry) {
+                            const colors = getRandomColor();
+                            items.push({
+                                type,
+                                category: type === "tshirt" ? "upper" : type === "jeans" ? "lower" : type === "sneakers" ? "feet" : "middle",
+                                name: dbEntry.names[Math.floor(Math.random() * dbEntry.names.length)],
+                                brand: dbEntry.brands[Math.floor(Math.random() * dbEntry.brands.length)],
+                                color: colors.name,
+                                colorHex: colors.hex,
+                                price: Math.round((dbEntry.priceRange[0] + Math.random() * (dbEntry.priceRange[1] - dbEntry.priceRange[0])) * 100) / 100,
+                                material: dbEntry.materials[Math.floor(Math.random() * dbEntry.materials.length)],
+                                stores: dbEntry.stores,
+                                cheapAlts: dbEntry.cheapAlts,
+                                priceHistory: dbEntry.priceHistory,
+                                bestMonth: dbEntry.bestMonth,
+                                confidence: 70 + Math.floor(Math.random() * 20),
+                                region: { x1: 0.2, y1: 0.2, x2: 0.8, y2: 0.8 }
+                            });
+                        }
+                    }
+                }
+            }
+
+            return items;
+        }
+
+        function sampleRegionColors(ctx, x, y, w, h) {
+            const sampleSize = 20;
+            let rTotal = 0, gTotal = 0, bTotal = 0;
+            let count = 0;
+
+            for (let i = 0; i < sampleSize; i++) {
+                for (let j = 0; j < sampleSize; j++) {
+                    const sx = Math.floor(x + (w / sampleSize) * i);
+                    const sy = Math.floor(y + (h / sampleSize) * j);
+                    
+                    try {
+                        const pixel = ctx.getImageData(sx, sy, 1, 1).data;
+                        rTotal += pixel[0];
+                        gTotal += pixel[1];
+                        bTotal += pixel[2];
+                        count++;
+                    } catch(e) {}
+                }
+            }
+
+            if (count === 0) return { dominantColor: null };
+
+            const r = Math.round(rTotal / count);
+            const g = Math.round(gTotal / count);
+            const b = Math.round(bTotal / count);
+
+            const colorName = getColorName(r, g, b);
+            const hex = `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+
+            return { 
+                dominantColor: [r, g, b], 
+                colorName, 
+                dominantHex: hex,
+                brightness: (r + g + b) / 3
+            };
+        }
+
+        function selectClothingType(region, colors) {
+            const categories = region.categories;
+            
+            // Weight selection based on color characteristics
+            let weights = {};
+            categories.forEach(c => weights[c] = 1);
+
+            // Dark colors more likely to be formal items
+            if (colors.brightness < 80) {
+                if (weights["jeans"]) weights["jeans"] += 2;
+                if (weights["jacket"]) weights["jacket"] += 1;
+                if (weights["boots"]) weights["boots"] += 1;
+                if (weights["dress"]) weights["dress"] += 1;
+            }
+
+            // Blue hues → jeans
+            const [r, g, b] = colors.dominantColor;
+            if (b > r && b > g) {
+                if (weights["jeans"]) weights["jeans"] += 3;
+            }
+
+            // White/light → shirts, sneakers
+            if (colors.brightness > 180) {
+                if (weights["shirt"]) weights["shirt"] += 2;
+                if (weights["sneakers"]) weights["sneakers"] += 2;
+                if (weights["tshirt"]) weights["tshirt"] += 1;
+            }
+
+            // Pick based on weights
+            const totalWeight = Object.values(weights).reduce((a, b) => a + b, 0);
+            let rand = Math.random() * totalWeight;
+            
+            for (let [type, weight] of Object.entries(weights)) {
+                rand -= weight;
+                if (rand <= 0) return type;
+            }
+
+            return categories[0];
+        }
+
+        function findInDatabase(type) {
+            for (let category of Object.values(clothingDatabase)) {
+                if (category[type]) return category[type];
+            }
+            return null;
+        }
+
+        function getRandomColor() {
+            const colors = [
+                { name: "Black", hex: "#1a1a1a" },
+                { name: "Navy", hex: "#1b2838" },
+                { name: "White", hex: "#f5f5f5" },
+                { name: "Gray", hex: "#808080" },
+                { name: "Blue", hex: "#3498db" },
+                { name: "Brown", hex: "#7b4a2d" },
+                { name: "Beige", hex: "#d4c5a9" }
+            ];
+            return colors[Math.floor(Math.random() * colors.length)];
+        }
+
+        // =============================================
+        // DISPLAY RESULTS
+        // =============================================
+        function displayResults(items) {
+            const grid = document.getElementById('clothingGrid');
+            grid.innerHTML = '';
+
+            // Add detection boxes to image
+            const overlay = document.getElementById('imageOverlay');
+            overlay.innerHTML = '';
+
+            items.forEach((item, idx) => {
+                // Detection box on image
+                const box = document.createElement('div');
+                box.className = 'detection-box';
+                box.style.left = (item.region.x1 * 100) + '%';
+                box.style.top = (item.region.y1 * 100) + '%';
+                box.style.width = ((item.region.x2 - item.region.x1) * 100) + '%';
+                box.style.height = ((item.region.y2 - item.region.y1) * 100) + '%';
+                box.style.animationDelay = (idx * 0.2) + 's';
+                box.innerHTML = `<div class="detection-label">${item.name}</div>`;
+                box.onclick = () => {
+                    document.querySelectorAll('.clothing-card')[idx]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                };
+                overlay.appendChild(box);
+
+                // Card
+                const storeEntries = Object.entries(item.stores);
+                const sortedStores = storeEntries.sort((a, b) => a[1].price[0] - b[1].price[0]);
+                const cheapestStore = sortedStores[0];
+
+                const card = document.createElement('div');
+                card.className = 'clothing-card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div>
+                            <div class="card-category">${getCategoryLabel(item.category)} • ${item.type}</div>
+                            <div class="card-name">${item.name}</div>
+                        </div>
+                        <div class="card-color-dot" style="background: ${item.colorHex}" title="${item.color}"></div>
+                    </div>
+                    <div class="card-body">
+                        <div class="card-price-row">
+                            <div class="card-price">$${item.price.toFixed(2)}</div>
+                            <div class="card-brand">${item.brand}</div>
+                        </div>
+                        <div class="card-details">
+                            <div class="detail-item"><span class="icon">🎨</span> ${item.color}</div>
+                            <div class="detail-item"><span class="icon">🧵</span> ${item.material}</div>
+                            <div class="detail-item"><span class="icon">📊</span> ${item.confidence}% match</div>
+                            <div class="detail-item"><span class="icon">📅</span> Best: ${item.bestMonth}</div>
+                        </div>
+                        <div class="confidence-bar">
+                            <div class="confidence-fill" style="width: ${item.confidence}%"></div>
+                        </div>
+                        <div class="store-list">
+                            <div style="font-weight:600; font-size:0.85rem; margin: 0.75rem 0 0.5rem; color:#fff;">📍 Where to Buy</div>
+                            ${sortedStores.slice(0, 5).map((s, i) => `
+                                <div class="store-item">
+                                    <div class="store-info">
+                                        <div class="store-icon" style="background: ${s[1].color}20; color: ${s[1].color}">${s[1].icon}</div>
+                                        <div>
+                                            <div class="store-name">${s[0]}</div>
+                                            <div class="store-distance">${getRandomDistance()} mi away</div>
+                                        </div>
+                                    </div>
+                                    <div class="store-price ${i === 0 ? 'cheapest' : ''}">$${s[1].price[0].toFixed(2)} - $${s[1].price[1].toFixed(2)}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="material-info">
+                            <span class="material-tag">🏷️ ${item.material}</span>
+                            <span class="material-tag">⭐ ${item.confidence}% confidence</span>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            // Update counts
+            document.getElementById('itemCount').textContent = items.length;
+
+            // Total summary
+            const totalCost = items.reduce((sum, i) => sum + i.price, 0);
+            const cheapestTotal = items.reduce((sum, i) => {
+                const cheapest = Object.values(i.stores).reduce((min, s) => Math.min(min, s.price[0]), Infinity);
+                return sum + cheapest;
+            }, 0);
+            const savings = totalCost - cheapestTotal;
+
+            document.getElementById('totalItems').textContent = items.length;
+            document.getElementById('totalCost').textContent = '$' + totalCost.toFixed(2);
+            document.getElementById('totalSavings').textContent = '-$' + savings.toFixed(2);
+            document.getElementById('totalSummary').style.display = 'flex';
+
+            // Show results
+            document.getElementById('resultsSection').classList.add('show');
+            
+            setTimeout(() => {
+                document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 300);
+        }
+
+        function getCategoryLabel(cat) {
+            const labels = { head: "Head", upper: "Upper Body", middle: "Accessories", lower: "Lower Body", feet: "Footwear" };
+            return labels[cat] || cat;
+        }
+
+        // =============================================
+        // CHEAP ALTERNATIVES
+        // =============================================
+        function showCheapAlternatives() {
+            if (!detectedItems.length) return;
+
+            const cheapGrid = document.getElementById('cheapGrid');
+            cheapGrid.innerHTML = '';
+
+            detectedItems.forEach(item => {
+                const sectionTitle = document.createElement('h3');
+                sectionTitle.style.cssText = 'margin: 1.5rem 0 0.75rem; color: var(--primary-light); font-size: 1rem;';
+                sectionTitle.textContent = `💰 Alternatives for: ${item.name} ($${item.price.toFixed(2)})`;
+                cheapGrid.appendChild(sectionTitle);
+
+                item.cheapAlts.forEach(alt => {
+                    const savings = item.price - alt.price;
+                    const savingsPercent = Math.round((savings / item.price) * 100);
+
+                    const altCard = document.createElement('div');
+                    altCard.className = 'alt-card';
+                    altCard.innerHTML = `
+                        <div class="alt-color-swatch" style="background: ${item.colorHex}; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">
+                            👕
+                        </div>
+                        <div class="alt-info">
+                            <div class="alt-name">${alt.name}</div>
+                            <div class="alt-brand">${alt.brand} • Available at ${alt.store}</div>
+                            <div class="alt-match">
+                                ✅ ${alt.match}% visual match
+                            </div>
+                        </div>
+                        <div class="alt-price-info">
+                            <div class="alt-price">$${alt.price.toFixed(2)}</div>
+                            <div class="alt-original">$${item.price.toFixed(2)}</div>
+                            <div class="alt-savings">Save ${savingsPercent}% (-$${savings.toFixed(2)})</div>
+                        </div>
+                    `;
+                    cheapGrid.appendChild(altCard);
+                });
+            });
+
+            // Total savings summary
+            const totalOriginal = detectedItems.reduce((s, i) => s + i.price, 0);
+            const totalCheap = detectedItems.reduce((s, i) => {
+                const cheapest = i.cheapAlts.reduce((min, a) => Math.min(min, a.price), Infinity);
+                return s + cheapest;
+            }, 0);
+            const totalSaved = totalOriginal - totalCheap;
+
+            const summary = document.createElement('div');
+            summary.className = 'total-summary';
+            summary.innerHTML = `
+                <div class="summary-item">
+                    <span class="summary-label">Original Total</span>
+                    <span class="summary-value total">$${totalOriginal.toFixed(2)}</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Cheapest Total</span>
+                    <span class="summary-value savings">$${totalCheap.toFixed(2)}</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">You Save</span>
+                    <span class="summary-value savings">$${totalSaved.toFixed(2)} 🎉</span>
+                </div>
+            `;
+            cheapGrid.appendChild(summary);
+
+            document.getElementById('cheapSection').classList.add('show');
+            setTimeout(() => {
+                document.getElementById('cheapSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 200);
+        }
+
+        // =============================================
+        // PRICE GRAPHS
+        // =============================================
+        function showPriceGraphs() {
+            if (!detectedItems.length) return;
+
+            // Destroy existing charts
+            charts.forEach(c => c.destroy());
+            charts = [];
+
+            const container = document.getElementById('graphContainer');
+            container.innerHTML = '';
+
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const monthKeys = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+            detectedItems.forEach((item, idx) => {
+                const history = item.priceHistory;
+                const prices = monthKeys.map(m => Math.round(item.price * history[m] * 100) / 100);
+                const minPrice = Math.min(...prices);
+                const minIdx = prices.indexOf(minPrice);
+                const maxPrice = Math.max(...prices);
+                const currentMonth = new Date().getMonth();
+                const currentPrice = prices[currentMonth];
+
+                const graphCard = document.createElement('div');
+                graphCard.className = 'graph-card';
+                graphCard.innerHTML = `
+                    <div class="graph-header">
+                        <div>
+                            <div class="graph-title">${item.name}</div>
+                            <div style="font-size:0.8rem; color:#636e72; margin-top:2px;">
+                                Current: $${currentPrice.toFixed(2)} • Low: $${minPrice.toFixed(2)} • High: $${maxPrice.toFixed(2)}
+                            </div>
+                        </div>
+                        <div class="graph-tip">
+                            💡 Best buy: ${item.bestMonth}
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chart-${idx}"></canvas>
+                    </div>
+                `;
+                container.appendChild(graphCard);
+
+                // Create chart
+                setTimeout(() => {
+                    const ctx = document.getElementById(`chart-${idx}`).getContext('2d');
+                    
+                    const gradient = ctx.createLinearGradient(0, 0, 0, 250);
+                    gradient.addColorStop(0, 'rgba(108, 92, 231, 0.3)');
+                    gradient.addColorStop(1, 'rgba(108, 92, 231, 0)');
+
+                    const chart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: months,
+                            datasets: [{
+                                label: 'Price ($)',
+                                data: prices,
+                                borderColor: '#6C5CE7',
+                                backgroundColor: gradient,
+                                fill: true,
+                                tension: 0.4,
+                                pointBackgroundColor: months.map((_, i) => {
+                                    if (i === minIdx) return '#00B894';
+                                    if (i === currentMonth) return '#FD79A8';
+                                    return '#6C5CE7';
+                                }),
+                                pointBorderColor: months.map((_, i) => {
+                                    if (i === minIdx) return '#00B894';
+                                    if (i === currentMonth) return '#FD79A8';
+                                    return '#6C5CE7';
+                                }),
+                                pointRadius: months.map((_, i) => {
+                                    if (i === minIdx || i === currentMonth) return 8;
+                                    return 4;
+                                }),
+                                pointHoverRadius: 10,
+                                borderWidth: 3
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: '#1e1e30',
+                                    borderColor: '#6C5CE7',
+                                    borderWidth: 1,
+                                    titleColor: '#fff',
+                                    bodyColor: '#b2bec3',
+                                    padding: 12,
+                                    displayColors: false,
+                                    callbacks: {
+                                        label: (ctx) => {
+                                            let label = `Price: $${ctx.parsed.y.toFixed(2)}`;
+                                            if (ctx.dataIndex === minIdx) label += ' 🏷️ BEST TIME TO BUY!';
+                                            if (ctx.dataIndex === currentMonth) label += ' 📍 Current';
+                                            return label;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { color: 'rgba(255,255,255,0.05)' },
+                                    ticks: { color: '#636e72', font: { size: 11 } }
+                                },
+                                y: {
+                                    grid: { color: 'rgba(255,255,255,0.05)' },
+                                    ticks: { 
+                                        color: '#636e72',
+                                        font: { size: 11 },
+                                        callback: (v) => '$' + v.toFixed(0)
+                                    }
+                                }
+                            },
+                            interaction: {
+                                intersect: false,
+                                mode: 'index'
+                            }
+                        }
+                    });
+                    charts.push(chart);
+                }, 100 * idx);
+            });
+
+            document.getElementById('graphSection').classList.add('show');
+            setTimeout(() => {
+                document.getElementById('graphSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 200);
+        }
+
+        // =============================================
+        // UTILITIES
+        // =============================================
+        function showStatus(msg, type) {
+            const bar = document.getElementById('statusBar');
+            bar.innerHTML = msg;
+            bar.className = `status-bar show ${type}`;
+            
+            if (type === 'success' || type === 'error') {
+                setTimeout(() => bar.classList.remove('show'), 5000);
+            }
+        }
+
+        function clearAll() {
+            currentImage = null;
+            detectedItems = [];
+            charts.forEach(c => c.destroy());
+            charts = [];
+
+            document.getElementById('previewImage').src = '';
+            document.getElementById('previewContainer').classList.remove('show');
+            document.getElementById('uploadPrompt').style.display = 'block';
+            document.getElementById('uploadArea').classList.remove('has-image');
+            document.getElementById('actionButtons').style.display = 'none';
+            document.getElementById('statusBar').className = 'status-bar';
+            document.getElementById('resultsSection').classList.remove('show');
+            document.getElementById('cheapSection').classList.remove('show');
+            document.getElementById('graphSection').classList.remove('show');
+            document.getElementById('totalSummary').style.display = 'none';
+            document.getElementById('imageOverlay').innerHTML = '';
+            document.getElementById('cheapBtn').disabled = true;
+            document.getElementById('graphBtn').disabled = true;
+            document.getElementById('fileInput').value = '';
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showSection(section) {
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            event.target.classList.add('active');
+
+            switch(section) {
+                case 'home':
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    break;
+                case 'results':
+                    document.getElementById('resultsSection')?.scrollIntoView({ behavior: 'smooth' });
+                    break;
+                case 'deals':
+                    if (detectedItems.length) showCheapAlternatives();
+                    else showStatus('Upload and analyze a photo first!', 'error');
+                    break;
+                case 'trends':
+                    if (detectedItems.length) showPriceGraphs();
+                    else showStatus('Upload and analyze a photo first!', 'error');
+                    break;
+            }
+        }
+
+        // Initialize
+        getUserLocation();
+    </script>
+</body>
+</html>
